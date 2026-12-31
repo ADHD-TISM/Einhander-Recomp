@@ -1,6 +1,6 @@
 # Einhänder (PS1, SCUS-94243) static recomp: working notes
 
-Started 2026-12-30 from the N2O runtime (n2orecomp b990d97). The owner's hand test passed 2026-12-31. Local git only, not on GitHub.
+Started 2026-12-30 from the N2O runtime (n2orecomp b990d97). The owner's hand test passed 2026-12-31. No release.
 
 ## Disc and programs
 
@@ -62,5 +62,5 @@ path). About 20 s.
 
 ## Owed before a release
 
-launcher/, recomplauncher.json, .recomp.json, .github issue forms, tools/iterate.sh, tools/golden.py, the icon and
+recomplauncher.json and .recomp.json are missing (N2O's were taken out). launcher/, tools/iterate.sh, tools/golden.py, the icon and
 THIRD_PARTY_LICENSES.md are still N2O's.

@@ -1,5 +1,5 @@
 name: Controller report
-description: "Tell us how your gamepad works in N2O: Nitrous Oxide, good or bad."
+description: "Tell us how your gamepad works in Einhander, good or bad."
 title: "Controller: "
 labels: ["controller"]
 body:
@@ -49,7 +49,7 @@ body:
     id: works
     attributes:
       label: Do the buttons and the left stick work?
-      description: N2O reads a digital pad; the left stick works the d-pad.
+      description: Say what each stick does in the game.
       options:
         - "Yes: every button and the left stick"
         - "Partly: some are wrong"
@@ -60,7 +60,7 @@ body:
     id: vibration
     attributes:
       label: Vibration
-      description: "Needs Rumble on in the pause menu or the launcher. N2O may not use vibration at all; none was seen in a test race."
+      description: "Needs Rumble on in the pause menu or the launcher. Say if you feel any vibration in play."
       options:
         - "Works"
         - "The pad never vibrated"
