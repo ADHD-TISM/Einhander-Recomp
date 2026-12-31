@@ -50,7 +50,7 @@ import zipfile
 from concurrent.futures import ThreadPoolExecutor
 
 REPO = "ADHD-TISM/Einhander-Recomp"   # the project's source and its version tags, for every package of the launcher
-LAUNCHER_VERSION = "1"
+LAUNCHER_VERSION = "2"
 # The packages of this launcher, one RecompLauncher entry each: (the launcher's name in its window, header and dialogs;
 # the games it offers, None for all; the repo its releases are on). launcher/release.sh packs one in (PRODUCT=<id>,
 # product.txt); run from source, or packed without one, it is the first.
@@ -356,6 +356,24 @@ def sha256_file(path):
     return h.hexdigest()
 
 
+# Where Linux systems keep their certificates in one file (Debian/Ubuntu/Arch/SteamOS, Fedora, openSUSE).
+CA_FILES = ("/etc/ssl/certs/ca-certificates.crt", "/etc/pki/tls/certs/ca-bundle.crt", "/etc/ssl/ca-bundle.pem")
+
+
+def ssl_context():
+    """A packaged Linux launcher brings Ubuntu's OpenSSL, which looks for certificates only in Ubuntu's folder: give it
+    this system's file too, or every download fails (SteamOS, Fedora). None: Python's own default is right."""
+    if not FROZEN or WINDOWS or os.environ.get("SSL_CERT_FILE") or os.environ.get("SSL_CERT_DIR"):
+        return None
+    import ssl
+    c = ssl.create_default_context()
+    for p in CA_FILES:
+        if os.path.isfile(p):
+            c.load_verify_locations(p)
+            break
+    return c
+
+
 def fetch(url, dest, log, sha256=None, label=None):
     """Download url to dest (through a .part file), checking the SHA-256 if given."""
     label = label or os.path.basename(dest)
@@ -366,7 +384,7 @@ def fetch(url, dest, log, sha256=None, label=None):
         try:
             h = hashlib.sha256()
             req = urllib.request.Request(url, headers=UA)
-            with urllib.request.urlopen(req, timeout=30) as r, open(part, "wb") as f:
+            with urllib.request.urlopen(req, timeout=30, context=ssl_context()) as r, open(part, "wb") as f:
                 total = int(r.headers.get("Content-Length") or 0)
                 got, shown = 0, -1
                 while True:
@@ -457,11 +475,11 @@ def replace_dir(tmp, final):
     old = final + ".old"
     if os.path.isdir(old) and not os.path.exists(final):
         os.replace(old, final)   # a run that stopped half way left the only copy there: take it back first
-    shutil.rmtree(old, ignore_errors=True)
     tries, moved = (8 if WINDOWS else 1), False
     for attempt in range(tries):
         try:
             if not moved and os.path.isdir(final):
+                shutil.rmtree(old, ignore_errors=True)   # in the loop: a file in a leftover .old can be in use for a moment too
                 os.replace(final, old)
                 moved = True
             os.replace(tmp, final)
@@ -473,6 +491,8 @@ def replace_dir(tmp, final):
                         os.replace(old, final)
                     except OSError:
                         pass   # the old one stays in <folder>.old
+                if not moved and os.path.isdir(old):
+                    raise Fail("%s is in use by another program, or cannot be deleted. Close that program, or delete the folder, and try again." % old) from e
                 raise
             time.sleep(0.5 * (attempt + 1))
     shutil.rmtree(old, ignore_errors=True)
@@ -534,7 +554,7 @@ def latest_tag(log, strict=False):
     reached that is None too, or a Fail when strict (so a failed lookup never falls back to main)."""
     try:
         req = urllib.request.Request("https://api.github.com/repos/%s/tags?per_page=100" % REPO, headers=UA)
-        with urllib.request.urlopen(req, timeout=20) as r:
+        with urllib.request.urlopen(req, timeout=20, context=ssl_context()) as r:
             tags = [t["name"] for t in json.load(r)]
     except (urllib.error.URLError, OSError, ValueError, TimeoutError) as e:
         if strict:
@@ -1649,6 +1669,8 @@ def _flags(P, kind):
                   "-I", os.path.join(rla, "third_party", "cjson"), "-DRC_DISABLE_LUA", "-w"]
     if not WINDOWS:
         f += ["-DDM_SDL"] + (["-I", P.sdl_inc] if P.portable else sdl_flags("--cflags"))
+        if P.portable:   # Zig makes __DATE__ and __TIME__ (crash.c) an error
+            f += ["-Wno-date-time"]
     return f
 
 

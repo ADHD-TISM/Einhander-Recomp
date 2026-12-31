@@ -58,12 +58,12 @@ static int config_store(const char *name, const char *val) {
 
 /* ---- the entries ---- */
 /* Buttons and keys page: one row per console button (its pad bit, what it does in the game, its name in the settings file), in
-   the order a pad shows them. The actions are those of the game's own controller screen (configuration 1); see docs/modern-port-status.md. L3 and R3 have no key setting (key_opts), only a gamepad control. */
+   the order a pad shows them. The actions are those of the game's own controller screen (Configuration > Controller, its default buttons), shortened to fit; Select was tried in play. L3 and R3 have no key setting (key_opts), only a gamepad control. */
 static const struct { int bit; const char *label, *name; } menu_ctl[16] = {
-    { 4, "Select weapon", "up" }, { 6, "Menu down", "down" }, { 7, "Steer left", "left" }, { 5, "Steer right", "right" },
-    { 14, "Fire laser", "cross" }, { 13, "Fire weapons", "circle" }, { 15, "Firewall", "square" }, { 12, "Shields", "triangle" },
-    { 10, "Brake", "l1" }, { 11, "Jump", "r1" }, { 8, "Zoom in", "l2" }, { 9, "Zoom out", "r2" }, { 1, "Not used (L3)", "l3" }, { 2, "Not used (R3)", "r3" },
-    { 3, "Pause", "start" }, { 0, "Options", "select" } };
+    { 4, "Move up", "up" }, { 6, "Move down", "down" }, { 7, "Move left", "left" }, { 5, "Move right", "right" },
+    { 15, "Arm 1", "square" }, { 14, "Arm 2", "cross" }, { 13, "Manipulator", "circle" }, { 12, "Exit (in menus)", "triangle" },
+    { 9, "Speed up", "r2" }, { 8, "Speed down", "l2" }, { 11, "Gunpod right", "r1" }, { 10, "Gunpod left", "l1" }, { 1, "Not used (L3)", "l3" }, { 2, "Not used (R3)", "r3" },
+    { 3, "Pause", "start" }, { 0, "Score display", "select" } };
 /* in section order: a section is the rows from its first one to the next section's */
 enum { MI_RESUME, MI_CARD, MI_REVERT, MI_RESET, MI_EXIT,
        MI_SCALE, MI_FILTER, MI_FSR, MI_WIDE, MI_ASPECT, MI_FULL, MI_MONITOR, MI_VSYNC,

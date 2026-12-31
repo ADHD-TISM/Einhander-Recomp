@@ -85,3 +85,6 @@ Every minute of play has 3600 pictures, also with --console-cpu, and 7571 pictur
 ## Owed before a release
 
 tools/golden.py still has only N2O's and Dave Mirra's scenes. The Linux package is not built or tested.
+
+Menu: N2O's b990d97. Buttons and keys page: Einhänder's own action names since launcher 2 (v0.1.0 showed N2O's).
+Launcher 2 has the download, folder and Zig fixes of dmrecomp launcher 22 and n2orecomp launcher 11.
