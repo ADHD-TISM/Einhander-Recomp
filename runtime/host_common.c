@@ -391,7 +391,7 @@ static int config_clamp(const char *name, const char *val, char *out, size_t n) 
 int g_enhanced;   /* --enhanced (main.c) */
 /* what a new settings file of the enhanced version has instead of the console's picture */
 static const struct { const char *name, *val; } enhanced_defaults[] = {
-    { "widescreen", "16:9" }, { "scale", "4" }, { "hd_movies", "1" }, { "window_size", "1280x720" },
+    { "widescreen", "16:9" }, { "scale", "4" }, { "hd_movies", "1" }, { "cpu_assist", "1" }, { "window_size", "1280x720" },
 };
 static void config_write_default(const char *path) {
     FILE *f = fopen(path, "w"); if (!f) return;
@@ -440,8 +440,8 @@ static void config_write_default(const char *path) {
                "monitor = auto\n"
                "# normal, or verbose = the log also gets every change of player 1's buttons and timing lines each second, for a bug report\n"
                "log_level = normal\n"
-               "# 1 = hold 30 fps in busy scenes, 0 = console CPU timing with its slowdowns\n"
-               "cpu_assist = 1\n"
+               "# 1 = no slowdowns in busy scenes, 0 = console CPU timing with its slowdowns\n"
+               "cpu_assist = 0\n"
                "# 1 = shorter loading screens, 0 = load at the speed of the console's disc drive\n"
                "fast_load = 0\n"
                "# The movies shown when the game starts (the publisher, the developer and the intro): always = skip them every\n"

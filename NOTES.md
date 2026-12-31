@@ -72,7 +72,7 @@ path). About 20 s.
 
 ## Speed
 
-Every minute of play has 3600 pictures, also with --console-cpu, and 7571 pictures in a row all differed. No scene runs slower.
+Every minute of play has 3600 pictures, also with --console-cpu, and 7571 pictures in a row all differed. No scene runs slower. `cpu_assist` is 0 in the original (console timing) and 1 in the enhanced version.
 
 ## Versions and launcher
 

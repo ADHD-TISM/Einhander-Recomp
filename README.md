@@ -27,6 +27,7 @@ Enhanced is not tested by hand yet, so the release offers only Original.
 |---|---|---|
 | Start | `einrecomp.exe disc.img` | `einrecomp.exe --enhanced disc.img` |
 | Picture | 4:3, the console's own resolution | 16:9, 4 times as sharp, drawn on the graphics card |
+| Speed | the console's own timing | without slowdowns in busy scenes |
 | Movies | as on the console | without block edges, enlarged with FSR |
 | Settings file | `einrecomp.ini` | `einrecomp-enhanced.ini` |
 
@@ -35,7 +36,7 @@ before the picture's edge, because the game has none there: a dark strip shows a
 
 ## Disc image
 
-A CloneCD image (`.img` with its `.ccd` and `.sub` beside it). A `.cue` with its `.bin` should work too but is untested.
+A CloneCD image (`.img` with its `.ccd` and `.sub` beside it). A `.cue` with its `.bin` works too.
 
 ## Building by hand (Windows)
 

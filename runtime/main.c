@@ -10,7 +10,7 @@
 extern const u32 main_entry, main_base, main_end, main_sig[8], main_sigaddr;
 void sched_init(void);
 unsigned g_cpi = 2;
-int g_cpu_assist = 1;      /* halve CPU cost for the part of a game frame that runs past one vblank */
+int g_cpu_assist = 0;      /* halve CPU cost for the part of a game frame that runs past one vblank */
 extern int g_enhanced;
 extern int g_shot_every, g_stats, g_turbo, g_auto_start;
 void host_set_script(const char *t);

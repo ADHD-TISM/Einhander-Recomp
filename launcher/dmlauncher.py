@@ -1926,8 +1926,8 @@ SETTINGS = [
      "1 = the movies are played by PC code; 0 = by the game's own player on the emulated CD drive and video chip"),
     ("hd_movies", "Video", "Sharper movies", "bool", B01, "0",
      "1 = the block edges are taken out of the movies and they are enlarged with FSR; 0 = as the console showed them"),
-    ("cpu_assist", "Gameplay", "Hold 30 fps in busy scenes", "bool", B01, "1",
-     "1 = hold 30 fps in busy scenes, 0 = console CPU timing with its slowdowns"),
+    ("cpu_assist", "Gameplay", "No slowdowns in busy scenes", "bool", B01, "0",
+     "1 = no slowdowns in busy scenes, 0 = console CPU timing with its slowdowns"),
     ("volume", "Audio", "Volume (percent)", "choice", ["0", "10", "20", "30", "40", "50", "60", "70", "80", "90", "100"], "100",
      "Sound volume in percent, 0 to 100 (also in the menu while playing)"),
     ("reverb", "Audio", "Console echo effect (reverb)", "bool", B01, "1",
@@ -1972,7 +1972,7 @@ CONFIG_VERSION = 4   # layout version of einrecomp.ini, as CONFIG_VERSION in run
 
 
 ENHANCED_INI = "einrecomp-enhanced.ini"
-ENHANCED = {"widescreen": "16:9", "scale": "4", "hd_movies": "1", "window_size": "1280x720"}   # as enhanced_defaults in runtime/host_common.c
+ENHANCED = {"widescreen": "16:9", "scale": "4", "hd_movies": "1", "cpu_assist": "1", "window_size": "1280x720"}   # as enhanced_defaults in runtime/host_common.c
 
 
 def defaults_for(path):
