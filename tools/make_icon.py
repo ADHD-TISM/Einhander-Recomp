@@ -1,19 +1,22 @@
 #!/usr/bin/env python3
-"""Draw the launcher's icon: a BMX wheel on an orange rounded square, drawn here, with no art taken from the game.
+"""Draw the launcher's icon: a small fighter with one arm on a night-blue rounded square, drawn here, with no art taken from the game.
 
 usage: python tools/make_icon.py [out.ico] [preview.png]     (default: launcher/icon.ico)
 
 Writes a Windows icon holding 16, 24, 32, 48, 64 and 256 pixel pictures (each a PNG inside the .ico), drawn with
 4 x 4 samples per pixel for smooth edges. Needs only the Python standard library.
 """
-import math, os, struct, sys, zlib
+import os, struct, sys, zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SIZES = (16, 24, 32, 48, 64, 256)
 SUB = 4   # samples per pixel along each axis
 
-TOP, BOTTOM = (255, 138, 36), (214, 61, 15)   # the square: orange, darker towards the bottom
-TIRE, RIM, SPOKE, HUB = (28, 28, 32), (236, 236, 240), (250, 250, 252), (250, 250, 252)
+TOP, BOTTOM = (22, 30, 84), (8, 10, 34)   # the square: night blue, darker towards the bottom
+HULL, WING, ARM, CLAW, FLAME = (228, 236, 246), (74, 196, 226), (150, 162, 184), (240, 92, 60), (255, 196, 84)
+HULL_AT = ((0.90, 0.44), (0.60, 0.32), (0.26, 0.34), (0.20, 0.48), (0.56, 0.54))
+WING_AT = ((0.58, 0.40), (0.24, 0.16), (0.12, 0.18), (0.30, 0.42))
+FLAME_AT = ((0.20, 0.37), (0.06, 0.42), (0.20, 0.46))
 
 
 def inside_rounded(x, y, r):
@@ -28,30 +31,31 @@ def near_segment(px, py, ax, ay, bx, by, half):
     return (px - ax - t * dx) ** 2 + (py - ay - t * dy) ** 2 <= half * half
 
 
+def inside(x, y, points):
+    """(x, y) inside a polygon (even-odd rule)."""
+    odd = False
+    for (ax, ay), (bx, by) in zip(points, points[1:] + points[:1]):
+        if (ay > y) != (by > y) and x < ax + (y - ay) * (bx - ax) / (by - ay):
+            odd = not odd
+    return odd
+
+
 def colour_at(x, y, size):
     """The colour at (x, y) in 0..1, or None outside the icon. Small icons get bolder lines."""
     if not inside_rounded(x, y, 0.2):
         return None
-    bold = size <= 24
-    d = math.hypot(x - 0.5, y - 0.5)
-    tire_in, tire_out = (0.25, 0.42) if bold else (0.29, 0.41)
-    if tire_in <= d <= tire_out:
-        return TIRE
-    if not bold and 0.255 <= d < tire_in:
-        return RIM
-    hub = 0.1 if bold else 0.075
-    if d <= hub:
-        return TIRE if d <= hub * 0.42 else HUB
-    if d < tire_in:
-        spokes = 6 if bold else 12
-        half = 0.035 if bold else 0.012
-        for k in range(spokes):
-            a = math.pi * 2 * k / spokes + math.pi / 12
-            ex, ey = 0.5 + math.cos(a) * tire_in, 0.5 + math.sin(a) * tire_in
-            if near_segment(x, y, 0.5, 0.5, ex, ey, half):
-                return SPOKE
-    t = y
-    return tuple(int(TOP[i] + (BOTTOM[i] - TOP[i]) * t) for i in range(3))
+    half = 0.05 if size <= 24 else 0.034
+    if inside(x, y, WING_AT):
+        return WING
+    if inside(x, y, HULL_AT):
+        return HULL
+    if inside(x, y, FLAME_AT):
+        return FLAME
+    if near_segment(x, y, 0.66, 0.72, 0.80, 0.70, half) or near_segment(x, y, 0.66, 0.72, 0.76, 0.84, half):
+        return CLAW
+    if near_segment(x, y, 0.44, 0.50, 0.40, 0.70, half) or near_segment(x, y, 0.40, 0.70, 0.66, 0.72, half):
+        return ARM
+    return tuple(int(TOP[i] + (BOTTOM[i] - TOP[i]) * y) for i in range(3))
 
 
 def render(size):

@@ -10,7 +10,7 @@
 CDPATH= cd -- "$(dirname -- "$0")/.."   # CDPATH off, so a relative path is this script's own folder
 IMG=$1; SECS=${2:-20}; MAX=${3:-20}
 # the game under test is the one gen/ was last built for; DM_GAME may only confirm it
-G=$(grep '^#define GAME_ID' gen/game.h 2>/dev/null | cut -d'"' -f2); G=${G:-n2o}
+G=$(grep '^#define GAME_ID' gen/game.h 2>/dev/null | cut -d'"' -f2); G=${G:-ein}
 if [ -n "$DM_GAME" ] && [ "$DM_GAME" != "$G" ]; then echo "DM_GAME=$DM_GAME but gen/ is for $G: run tools/regen.sh <disc> $DM_GAME and build first"; exit 1; fi
 T=testrun; mkdir -p $T
 for i in $(seq 1 "$MAX"); do

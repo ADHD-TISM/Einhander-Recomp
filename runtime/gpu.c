@@ -748,6 +748,8 @@ static void near_tri(const DS *ds, const Vtx *v, const NearVtx *nv, const int *i
    that is drawn over it (the HUD, texts) or behind it (the sky) wide. While gpu_2d is set (mem.c: those parts of the list),
    polygons are squeezed here by the same factor, towards the middle of the drawing area, so they keep their shape on
    screen. One that spans nearly the whole width (a fade, a darkening) is left alone: it has to cover the picture.
+   gpu_2d is 3 in Einhander's scene (mem.c GAME_HUD_TAIL): what is flat there belongs to a place in the scene and is squeezed
+   about that place, not about the middle of the screen.
    gpu_2d is 2 for the sky: its row is drawn wider than the screen (ws_sky_right in host_common.c), at very wide shapes
    past x = 1023, so its x is read as the full halfword the game wrote, not as the 11 bits the console keeps; the
    squeeze brings it back on screen. */
@@ -789,7 +791,7 @@ static void cmd_polygon(void) {
     u32 c = fifo[0], op = c >> 24;
     int quad = op & 8, textured = op & 4, semi = op & 2, raw = op & 1, gouraud = op & 0x10;
     int n = quad ? 4 : 3, k = 1;
-    Vtx v[4]; TexInfo ti = { 0 }; int projected = 0;   /* corners that came out of the GTE (widescreen) */
+    Vtx v[4]; TexInfo ti = { 0 }; int projected = 0, anchor = 0;   /* corners that came out of the GTE (widescreen) */
     int pfx[4], pfy[4], nw[4], pn = 0;                 /* vertex precision: each corner's fraction, how many were found */
     u32 clut = 0, tpage = g.texpage;
     /* near_clip.h: with widescreen on, the corners of a 3D polygon are looked up; one the console projected wrongly
@@ -818,7 +820,7 @@ static void cmd_polygon(void) {
                 }
             } else nearfound = 0;   /* other words keep the console's 11 bits: the game relies on them wrapping */
         }
-        if (gpu_2d && gte_sxy_seen(xy)) projected++;
+        if (gpu_2d && gte_sxy_seen(xy)) { projected++; anchor = i; }
         if (textured) {
             u32 uv = fifo[k++];
             v[i].u = uv & 0xff; v[i].v = (uv >> 8) & 0xff;
@@ -833,7 +835,16 @@ static void cmd_polygon(void) {
        wrongly (near_clip.h) keeps none. */
     if (pn && (gpu_3d == 1 || pn == n))
         for (int i = 0; i < n; i++) if (!nw[i]) { v[i].fx = pfx[i]; v[i].fy = pfy[i]; v[i].pv = 1; }
-    if (gpu_2d && projected < n) {   /* all corners projected: a 3D polygon the game put in front, squeezed already */
+    if (gpu_2d == 3 && projected < n) {   /* a sprite in the scene (a glow, fire): its place is projected, its size is not */
+        int lo = v[0].x, hi = lo;
+        for (int i = 1; i < n; i++) { if (v[i].x < lo) lo = v[i].x; if (v[i].x > hi) hi = v[i].x; }
+        int mid2 = projected ? 2 * v[anchor].x : lo + hi;   /* about a projected corner, which the pieces of a glow share, else its middle */
+        int wide = g.dx2 - g.dx1 + 1;
+        if (projected || hi - lo < wide - wide / 8) for (int i = 0; i < n; i++) {   /* a haze over the whole width stays as wide as the picture */
+            int q = (int)(((s64)(2 * v[i].x - mid2) * 2 * g_ws_kq + 0x8000) >> 16) + 2 * mid2;   /* quarters of a pixel */
+            v[i].x = q >> 2; v[i].fx = (q & 3) * 2; v[i].fy = 0;
+        }
+    } else if (gpu_2d && projected < n) {   /* all corners projected: a 3D polygon the game put in front, squeezed already */
         int lo = v[0].x, hi = lo, wide = g.dx2 - g.dx1 + 1, mid = g.dx1 + wide / 2;
         for (int i = 1; i < n; i++) { if (v[i].x < lo) lo = v[i].x; if (v[i].x > hi) hi = v[i].x; }
         if (hi - lo < wide - wide / 8)
@@ -889,8 +900,13 @@ static void cmd_rect(void) {
        the texel under its middle; the graphics card draws it as a rectangle with those edges (gv_emit), which samples
        the same texels. Left alone: one that spans nearly the whole width (a fade), and a flipped one. */
     int sq = 0, sql = 0, sqr = 0;
-    if (gpu_2d == 1 && w > 0 && h > 0 && !flipx && !flipy) {
+    if ((gpu_2d == 1 || (gpu_2d == 3 && w > 2)) && w > 0 && h > 0 && !flipx && !flipy) {
         int wide = g.dx2 - g.dx1 + 1, mid = g.dx1 + wide / 2;
+        if (gpu_2d == 3) {   /* a text beside something in the scene, one sprite a letter: about the left edge of its first letter */
+            static int start, px, py;
+            if (y0 != py || x0 - px < -16 || x0 - px > 16) start = x0;
+            px = x0; py = y0; mid = start;
+        }
         if (w < wide - wide / 8) {
             sq = 1;
             sql = mid * 4 + (int)(((s64)(x0 - mid) * 4 * g_ws_kq + 0x8000) >> 16);

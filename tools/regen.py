@@ -172,6 +172,8 @@ def main(argv):
             f.write('#define GAME_VIEW_CONE 0x%su\n' % g['view_cone'])
         if g.get('hud_slot'):    # the drawing-list slot from which everything is flat: widescreen keeps its shape (mem.c, gpu.c)
             f.write('#define GAME_HUD_SLOT %d\n' % int(g['hud_slot']))
+        if g.get('hud_tail'):    # the same for a game whose lists differ in length: how many of the last slots are flat
+            f.write('#define GAME_HUD_TAIL %d\n' % int(g['hud_tail']))
         if g.get('sky_slot'):    # the drawing-list slot of the sky backdrop: widescreen squeezes it like the 3D picture
             f.write('#define GAME_SKY_SLOT %d\n' % int(g['sky_slot']))
         if g.get('menu_backdrop'):   # [slot, sprites]: that many sprites before that slot of a 3D list make it a menu, kept 4:3 (mem.c)

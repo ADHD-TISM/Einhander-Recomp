@@ -11,7 +11,7 @@
       dmlauncher.py           the launcher, started by python/<Program>.exe (no console window)
       icon.ico                its icon
       release_tag.txt         the project version the setup step installs
-      product.txt             which package it is (n2o)
+      product.txt             which package it is (ein)
       recomplauncher.json     the package's own file: RecompLauncher installs from it
       LICENSE.txt             this project's licence
       THIRD_PARTY_NOTICES.txt Python's licence
@@ -45,7 +45,7 @@ MARK = "python-version.txt"
 # the packages (build_exe.sh and release.sh say the same): program name, file name, recomplauncher.json
 # and the repository its README and releases are on
 PACKAGES = {
-    "n2o": ("N2O Nitrous Oxide", "N2ONitrousOxide", "recomplauncher.json", "ADHD-TISM/N2O-Nitrous-Oxide-Recomp"),
+    "ein": ("Einhander", "Einhander", "recomplauncher.json", "ADHD-TISM/Einhander-Recomp"),
 }
 
 # Every file of python-3.12.8-embed-amd64.zip and its SHA-256 (the same table as WRC-Recomp's mkrelease.py): a folder or

@@ -44,7 +44,7 @@ licence has conditions for games), plus the MinGW-w64 runtime. Ship their notice
 Vulkan MIT notice below and `COPYING.MinGW-w64-runtime.txt`; `COPYING.winpthreads.txt` too if a build links it), and
 `README-SDL.txt` with `SDL2.dll`.
 
-## Linux packages (not yet built for N2O)
+## Linux packages (not yet built for Einhander)
 
 The Linux launcher is a PyInstaller program (`launcher/build_exe.sh`). It bundles Python (PSF License), Tcl/Tk for its
 window (Tcl/Tk licence, BSD style) and shared libraries of the build system; PyInstaller's bootloader is under the GPL

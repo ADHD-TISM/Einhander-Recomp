@@ -15,6 +15,7 @@
       "8001303c"
     ]
   },
+  "hud_tail": 8,
   "pack_index": "BININDEX.BIN",
   "overlays": {
     "p0c07": [0, 7, "80190000"],

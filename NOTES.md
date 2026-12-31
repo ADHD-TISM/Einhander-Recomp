@@ -1,6 +1,6 @@
 # Einhänder (PS1, SCUS-94243) static recomp: working notes
 
-Started 2026-12-30 from the N2O runtime (n2orecomp b990d97). The owner's hand test passed 2026-12-31. No release.
+Started 2026-12-30 from the N2O runtime (n2orecomp b990d97). The owner's hand test passed 2026-12-31.
 
 ## Disc and programs
 
@@ -57,10 +57,31 @@ path). About 20 s.
 ## Not verified
 
 - Saving a score or progress after a stage. Discard data file, Score Ranking, Data Load.
-- Widescreen: no HUD slots are set for this game, so expect the HUD to be wrong.
+- 16:9 by hand. 21:9 and 32:9 at all. Vertex precision stays off for this game (it needs GAME_HUD_SLOT).
 - The second and third fighter after stage 1. A `.cue` image. Linux.
+
+## Widescreen (runtime/mem.c GAME_HUD_TAIL, runtime/gpu.c gpu_2d)
+
+- A scene's ordering table has 81 to 4096 slots, a menu's 12. `hud_tail` (games/ein.json) = 8: the score display and the big
+  messages are in the last 8 slots. Slot 2 is the sky, left as wide as the picture.
+- gpu_2d = 1 squeezes about the screen's middle (score display), 3 about the thing's own place (sprites and texts in the scene).
+- The game's own edge tests use projected X, so they widen with the picture.
+- Scripted run in 16:9 to the ending: 12 of 1343 pictures have a dark strip at a side (frames 4800, 5100, 63900 to 66000,
+  114600, 120600, 198600, 281700 of play2.txt). The levels have no scenery there.
+- Original (4:3) draws the same as before this work: 353 of 353 pictures at 1x and 2x.
+
+## Speed
+
+Every minute of play has 3600 pictures, also with --console-cpu, and 7571 pictures in a row all differed. No scene runs slower.
+
+## Versions and launcher
+
+- `--enhanced` (main.c) picks einrecomp-enhanced.ini; host_common.c enhanced_defaults fills it. launcher/dmlauncher.py ENHANCED has
+  the same list: change both.
+- recomplauncher.json lists 1 of 2 `games`: original. After the hand test add {"id": "enhanced", "name": "Einhänder Enhanced",
+  "args": ["--enhanced"], "console": "ps1", "opens": "game"}. Never rename the id "original".
+- The start-up has no movies, so skip_intro does nothing here.
 
 ## Owed before a release
 
-recomplauncher.json and .recomp.json are missing (N2O's were taken out). launcher/, tools/iterate.sh, tools/golden.py, the icon and
-THIRD_PARTY_LICENSES.md are still N2O's.
+tools/golden.py still has only N2O's and Dave Mirra's scenes. The Linux package is not built or tested.

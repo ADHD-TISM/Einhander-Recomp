@@ -10,8 +10,28 @@ from your disc image.
 ## Status
 
 Early. In scripted runs the whole game plays from the title to the ending, and a data file saves and loads. A first test by
-hand passed. [NOTES.md](NOTES.md) lists what is checked and what is open. There is no release, and the
-launcher files here are still those of N2O.
+hand passed. [NOTES.md](NOTES.md) lists what is checked and what is open.
+
+## How to play
+
+1. Add Einhänder in [RecompLauncher](https://recomplauncher.com) with this repository's release zip.
+2. Pick your disc image and let the setup build the game. It downloads a compiler (about 200 MB) once.
+3. Press Play.
+
+## Two versions
+
+One build, two ways to start it. Both use the same memory cards. Each keeps settings of its own.
+Enhanced is not tested by hand yet, so the release offers only Original.
+
+| | Original | Enhanced |
+|---|---|---|
+| Start | `einrecomp.exe disc.img` | `einrecomp.exe --enhanced disc.img` |
+| Picture | 4:3, the console's own resolution | 16:9, 4 times as sharp, drawn on the graphics card |
+| Movies | as on the console | without block edges, enlarged with FSR |
+| Settings file | `einrecomp.ini` | `einrecomp-enhanced.ini` |
+
+Both show 60 pictures a second in play. In 16:9, menus and movies keep their shape. In a few scenes the scenery ends
+before the picture's edge, because the game has none there: a dark strip shows at the side.
 
 ## Disc image
 
@@ -31,7 +51,7 @@ build/einrecomp.exe "path/to/Einhander.img"
 
 Do not use "MinGW Makefiles" when the folder's path has a letter such as "ä": that build fails.
 
-Settings are in `einrecomp.ini` in the working folder (written on the first start), or `--set name=value`.
+Settings are in the settings file in the working folder (written on the first start), or `--set name=value`.
 
 ## Controls
 

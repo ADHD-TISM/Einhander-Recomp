@@ -1,7 +1,7 @@
 #!/bin/sh
 # Pack a release of the launcher with its recomplauncher.json beside it, for this system (RecompLauncher installs from
 # these; their names say the system and processor). Attach what it makes to the GitHub release. <File> and <Program>:
-# N2ONitrousOxide and "N2O Nitrous Oxide".
+# Einhander, both.
 #   Windows: <File>-<version>-Windows-x64.zip: one folder "<Program>" with the official embeddable Python (signed;
 #            its pythonw.exe named "<Program>.exe"), dmlauncher.py and recomplauncher.json (launcher/mkrelease.py):
 #            no program of ours, which virus scanners flagged. Give PY_EMBED_ZIP=<python.org's
@@ -21,11 +21,11 @@ case "$V" in   # exactly the form the packed launcher takes (release_tag in dmla
     *) echo "the version must look like v1.2.3, not $V" >&2; exit 2 ;;
 esac
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-case "${PRODUCT:-n2o}" in
-    n2o) NAME="N2O Nitrous Oxide" FILE=N2ONitrousOxide JSON="$HERE/../recomplauncher.json" ;;
-    *) echo "unknown PRODUCT $PRODUCT (n2o)" >&2; exit 2 ;;
+case "${PRODUCT:-ein}" in
+    ein) NAME="Einhander" FILE=Einhander JSON="$HERE/../recomplauncher.json" ;;
+    *) echo "unknown PRODUCT $PRODUCT (ein)" >&2; exit 2 ;;
 esac
-SUFFIX=; [ "${PRODUCT:-n2o}" = n2o ] || SUFFIX=-$PRODUCT
+SUFFIX=; [ "${PRODUCT:-ein}" = ein ] || SUFFIX=-$PRODUCT
 OUT=${2:-$HERE/dist$SUFFIX}
 mkdir -p "$OUT"
 OUT=$(CDPATH= cd -- "$OUT" && pwd)
@@ -37,7 +37,7 @@ case "$(uname -s)" in
             echo "tag $V is not on HEAD: tag the commit to release first (TRY_RELEASE=1 packs a test zip)" >&2; exit 2
         fi
         [ -n "$PY_EMBED_ZIP" ] || { echo "set PY_EMBED_ZIP to python.org's python-3.12.8-embed-amd64.zip (the Python the zip ships)" >&2; exit 2; }
-        ${PYTHON:-python} -I "$(w "$HERE/mkrelease.py")" "${PRODUCT:-n2o}" "$V" "$(w "$OUT")" --python-zip "$(w "$PY_EMBED_ZIP")"
+        ${PYTHON:-python} -I "$(w "$HERE/mkrelease.py")" "${PRODUCT:-ein}" "$V" "$(w "$OUT")" --python-zip "$(w "$PY_EMBED_ZIP")"
         exit 0 ;;
 esac
 RELEASE_TAG="$V" DIST="$OUT" sh "$HERE/build_exe.sh"   # the launcher's setup step then installs exactly this project version

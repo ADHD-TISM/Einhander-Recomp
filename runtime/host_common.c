@@ -52,7 +52,7 @@ int g_turbo, g_auto_start;   /* test aids: --turbo, --auto-start N */
 int g_skip_intro = 2;
 static int g_intro_seen;      /* intro_seen = 1: the start-up movies have played once, so after_first skips them */
 unsigned g_mdec_frames;      /* movie pictures decoded since start (mdec.c) */
-int g_hd_movies = 1;         /* hd_movies: movies without block edges, smooth colour */
+int g_hd_movies = 0;         /* hd_movies: movies without block edges, smooth colour */
 static unsigned input_frame;
 #include "script_parse.h"   /* host_set_script: the --script / --script-file button script */
 
@@ -388,6 +388,11 @@ static int config_clamp(const char *name, const char *val, char *out, size_t n) 
     }
     return 0;
 }
+int g_enhanced;   /* --enhanced (main.c) */
+/* what a new settings file of the enhanced version has instead of the console's picture */
+static const struct { const char *name, *val; } enhanced_defaults[] = {
+    { "widescreen", "16:9" }, { "scale", "4" }, { "hd_movies", "1" }, { "window_size", "1280x720" },
+};
 static void config_write_default(const char *path) {
     FILE *f = fopen(path, "w"); if (!f) return;
     fprintf(f, "# einrecomp settings. Delete this file to get the defaults back.\n"
@@ -443,7 +448,7 @@ static void config_write_default(const char *path) {
                "# time, after_first = play them at the first start only, never = always play them\n"
                "skip_intro = after_first\n"
                "# 1 = cleaner, sharper movies: no block edges, smooth colour, enlarged with FSR; 0 = as the console showed them\n"
-               "hd_movies = 1\n"
+               "hd_movies = 0\n"
                "# 1 = they have played once (the game sets it; 0 plays them again at the next start)\n"
                "intro_seen = 0\n"
                "# Sound volume in percent, 0 to 100 (also in the menu while playing)\n"
@@ -499,7 +504,14 @@ void host_load_config(const char *path) {
     memcpy(keymap_def, keymap, sizeof keymap); memcpy(padmap_def, padmap, sizeof padmap);   /* before the file changes them */
     pad_menu[0] = X_BACK; pad_menu[1] = X_START;   /* the default, before the file and the command line */
     FILE *f = fopen(path, "r");
-    if (!f) { config_write_default(path); return; }
+    if (!f) {
+        config_write_default(path);
+        for (int i = 0; g_enhanced && i < (int)(sizeof enhanced_defaults / sizeof enhanced_defaults[0]); i++) {
+            host_set_option(enhanced_defaults[i].name, enhanced_defaults[i].val);
+            config_store(enhanced_defaults[i].name, enhanced_defaults[i].val);
+        }
+        return;
+    }
     char line[256]; int n = 0, ver = 1;   /* no config_version line: version 1 */
     struct { char name[32], val[32]; } fix[16]; int nfix = 0;   /* lines that were out of range, written back below */
     while (fgets(line, sizeof line, f)) {
@@ -785,7 +797,7 @@ static int last_full = FULL_ON;   /* what F11 and Alt+Enter go back to from a wi
 static void set_fullscreen(int mode) { plat_set_fullscreen(mode, fs_w, fs_h); g_fullscreen = mode; if (mode) last_full = mode; }
 static void show_settings(void) {
     char t[224];
-    snprintf(t, sizeof t, GAME_NAME " (static recomp%s%s) - %dx resolution%s, %s, %s%s", g_version[0] ? ", " : "", g_version,
+    snprintf(t, sizeof t, GAME_NAME "%s (static recomp%s%s) - %dx resolution%s, %s, %s%s", g_enhanced ? " Enhanced" : "", g_version[0] ? ", " : "", g_version,
              g_gpu_scale, g_scale_set ? "" : " (match)", g_filter == 2 ? "sharp bilinear" : g_filter ? "smooth" : "sharp", g_aspect ? "stretched" : "4:3", g_upscale ? ", FSR" : "");
     if (ws_ratio > 0) { char *e = t + strlen(t); snprintf(e, sizeof t - (size_t)(e - t), ", widescreen %.2f:1", ws_ratio); }
     plat_set_title(t);

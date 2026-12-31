@@ -11,6 +11,7 @@ extern const u32 main_entry, main_base, main_end, main_sig[8], main_sigaddr;
 void sched_init(void);
 unsigned g_cpi = 2;
 int g_cpu_assist = 1;      /* halve CPU cost for the part of a game frame that runs past one vblank */
+extern int g_enhanced;
 extern int g_shot_every, g_stats, g_turbo, g_auto_start;
 void host_set_script(const char *t);
 
@@ -148,9 +149,13 @@ static int run(int argc, char **argv) {
 #endif
     { void crash_init(void); crash_init(); }   /* crash reports (crash.c); here, on the thread the game runs on */
     void host_load_config(const char *path); int host_set_option(const char *name, const char *val);
-    host_load_config("einrecomp.ini");
+    /* Two versions of the game in one program, each with its own settings file beside the same memory cards: the original,
+       with the console's picture, and --enhanced (host_common.c enhanced_defaults) */
+    for (int i = 1; i < argc; i++) if (!strcmp(argv[i], "--enhanced")) g_enhanced = 1;
+    host_load_config(g_enhanced ? "einrecomp-enhanced.ini" : "einrecomp.ini");
     for (int i = 1; i < argc; i++) {
-        if (!strcmp(argv[i], "--log-bios")) g_log_bios = 1;
+        if (!strcmp(argv[i], "--enhanced")) continue;   /* read above */
+        else if (!strcmp(argv[i], "--log-bios")) g_log_bios = 1;
         else if (!strcmp(argv[i], "--console-cpu")) g_cpu_assist = 0;
         else if (!strcmp(argv[i], "--scale") && i + 1 < argc) host_set_option("scale", argv[++i]);
         else if (!strcmp(argv[i], "--fullscreen")) { host_set_option("fullscreen", "1"); fs_given = 1; }

@@ -82,12 +82,31 @@ static void dma_run(int ch) {
 #endif
             }
 #endif
+#ifdef GAME_HUD_TAIL
+            /* Einhander's 3D lists have 81 to 4096 slots; its HUD is in the last GAME_HUD_TAIL of them in all. Shorter lists
+               are not a scene. */
+            int hud = 0x7fffffff;
+            if (g_ws_kq != 65536) {
+                u32 b = a; int s = 0;
+                for (int guard = 0; guard < 0x100000; guard++) {
+                    u32 h = ram32(b);
+                    if (!(h >> 24)) s++;
+                    if (h & 0x800000) break;
+                    b = h & 0x1ffffcu;
+                }
+                if (s >= 48) hud = s - GAME_HUD_TAIL;
+            }
+#endif
 #ifdef GAME_MENU_SLOT
             extern int gpu_back, gpu_back_sprites;   /* gpu.c counts the sprites drawn while gpu_back is set */
             gpu_back_sprites = 0;
 #endif
             for (int guard = 0; guard < 0x100000; guard++) {
                 u32 h = ram32(a);
+#ifdef GAME_HUD_TAIL
+                if (!(h >> 24)) slots++;
+                gpu_2d = hud == 0x7fffffff || slots <= 2 ? 0 : slots >= hud ? 1 : 3;   /* 0: the sky (slot 2), drawn as it is, wide; 3: the scene, where sprites are squeezed about their own middle */
+#endif
 #ifdef GAME_HUD_SLOT
                 if (!(h >> 24)) slots++;
                 gpu_2d = g_ws_kq == 65536 ? 0 : slots == GAME_SKY_SLOT ? 2 : slots >= GAME_HUD_SLOT;   /* 2: the sky (gpu.c) */
@@ -116,6 +135,9 @@ static void dma_run(int ch) {
 #endif
             }
             else gte_prec_tidy();   /* menus: projections pile up without a 3D list to end them */
+#endif
+#ifdef GAME_HUD_TAIL
+            if (hud != 0x7fffffff) gte_sxy_clear();
 #endif
             (void)slots; (void)full; (void)flat;
         } else {

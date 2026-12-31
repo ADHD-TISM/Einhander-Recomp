@@ -1,8 +1,8 @@
 #!/bin/sh
 # Build the launcher, with the icon launcher/icon.ico (drawn by tools/make_icon.py) as the file's icon and packed in
-# for the window. Windows: launcher/dist/N2O Nitrous Oxide.exe with its _internal folder (Python and the
+# for the window. Windows: launcher/dist/Einhander.exe with its _internal folder (Python and the
 # packed files) next to it, one-folder mode: a one-file program unpacks itself to a temporary folder at every start,
-# which virus scanners read as a dropper. Linux: the one file launcher/dist/N2O Nitrous Oxide, as before (the
+# which virus scanners read as a dropper. Linux: the one file launcher/dist/Einhander, as before (the
 # AppImage and the .tar.xz carry one program file).
 # Needs Python 3 with Tk and PyInstaller 6 or later (python -m pip install pyinstaller).
 # DIST=<folder> builds into another folder; a relative one is taken from the folder this is run from. Build the
@@ -23,12 +23,12 @@ if [ -n "$PYI_SRC" ]; then
     ${PYTHON:-python} -c 'import os, sys, PyInstaller; sys.exit(not os.path.samefile(os.path.dirname(PyInstaller.__file__), os.path.join(sys.argv[1], "PyInstaller")))' "$PYTHONPATH" \
       || { echo "PyInstaller is not taken from $PYI_SRC" >&2; exit 2; }
 fi
-# PRODUCT=<id> packs that package of the launcher (PRODUCTS in dmlauncher.py): n2o, the only one
-case "${PRODUCT:-n2o}" in
-    n2o) PROG="N2O Nitrous Oxide" ;;
-    *) echo "unknown PRODUCT $PRODUCT (n2o)" >&2; exit 2 ;;
+# PRODUCT=<id> packs that package of the launcher (PRODUCTS in dmlauncher.py): ein, the only one
+case "${PRODUCT:-ein}" in
+    ein) PROG="Einhander" ;;
+    *) echo "unknown PRODUCT $PRODUCT (ein)" >&2; exit 2 ;;
 esac
-SUFFIX=; [ "${PRODUCT:-n2o}" = n2o ] || SUFFIX=-$PRODUCT   # the default package keeps the folders it always had
+SUFFIX=; [ "${PRODUCT:-ein}" = ein ] || SUFFIX=-$PRODUCT   # the default package keeps the folders it always had
 OUT=${DIST:-$(dirname "$0")/dist$SUFFIX}   # another package: dist-<id>, never the other package's folder
 mkdir -p "$OUT"
 OUT=$(CDPATH= cd -- "$OUT" && pwd)   # CDPATH off: the folder itself, and cd prints nothing
@@ -39,7 +39,7 @@ WORK=$(CDPATH= cd -- "$WORK" && pwd)
 PYINSTALLER_CONFIG_DIR="$WORK/pyi-config"   # PyInstaller's cache too: --clean must not empty the other package's
 export PYINSTALLER_CONFIG_DIR
 printf '%s\n' "$RELEASE_TAG" > "$WORK/release_tag.txt"   # empty without RELEASE_TAG: then the launcher takes the newest
-printf '%s\n' "${PRODUCT:-n2o}" > "$WORK/product.txt"
+printf '%s\n' "${PRODUCT:-ein}" > "$WORK/product.txt"
 case "$(uname -s)" in
     Linux*)
         ${PYTHON:-python} -m PyInstaller --onefile --windowed --noconfirm --clean --name "$PROG" \

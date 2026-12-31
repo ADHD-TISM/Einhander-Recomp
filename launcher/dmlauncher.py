@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Launcher for the N2O: Nitrous Oxide recompilation.
+"""Launcher for the Einhander recompilation.
 
 Downloads the project and its build tools, builds the game from your own disc
 image, keeps it updated, edits its settings and starts it. No other installs
@@ -11,13 +11,14 @@ this file, and nothing is written outside that folder.
     python dmlauncher.py games                the games it can build
     python dmlauncher.py download|update|build|play|update-launcher
     python dmlauncher.py run [game options]   start the game and wait until it ends (its exit code is this one's)
-    python dmlauncher.py prepare --n2o=FILE.cue [--accept-downloads]
+    python dmlauncher.py prepare --ein=FILE.cue [--accept-downloads]
                                               build those games without a window, printing "progress" lines;
                                               downloads only with --accept-downloads (RecompLauncher's setup step)
     python dmlauncher.py shortcut             Linux: add the game to the applications menu (Steam can add it from there)
-    python dmlauncher.py --game ID ...        pick the game (n2o) instead of the remembered one
+    python dmlauncher.py --game ID ...        pick the game (ein) instead of the remembered one
     python dmlauncher.py --root DIR ...       keep everything in DIR instead
     python dmlauncher.py --disc FILE.cue ...  use this disc image
+    python dmlauncher.py --enhanced ...       the enhanced version (16:9, 4x, clean movies): its own settings, the same saves
 
 Folders under the root: tools/ (compiler, downloaded), project/ (the game's
 source, downloaded), work/<game>/ (generated code, objects, caches) and
@@ -48,18 +49,17 @@ import urllib.request
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
 
-REPO = "ADHD-TISM/N2O-Nitrous-Oxide-Recomp"   # the project's source and its version tags, for every package of the launcher
-LAUNCHER_VERSION = "10"
+REPO = "ADHD-TISM/Einhander-Recomp"   # the project's source and its version tags, for every package of the launcher
+LAUNCHER_VERSION = "1"
 # The packages of this launcher, one RecompLauncher entry each: (the launcher's name in its window, header and dialogs;
 # the games it offers, None for all; the repo its releases are on). launcher/release.sh packs one in (PRODUCT=<id>,
-# product.txt); run from source, or packed without one, it is the first. N2O has one package (this launcher came from
-# the Dave Mirra recompilation's, which has two).
+# product.txt); run from source, or packed without one, it is the first.
 PRODUCTS = {
-    "n2o": ("N2O: Nitrous Oxide", None, REPO),
+    "ein": ("Einhander", None, REPO),
 }
 
 
-PROGRAM_NAMES = {"n2o": "N2O Nitrous Oxide"}   # build_exe.sh's PROG
+PROGRAM_NAMES = {"ein": "Einhander"}   # build_exe.sh's PROG
 
 
 def packed_dir():
@@ -69,14 +69,14 @@ def packed_dir():
 
 
 def packed_product():
-    """The package this launcher was packed as (product.txt beside the packed files), or "n2o". A program still named
+    """The package this launcher was packed as (product.txt beside the packed files), or "ein". A program still named
     as the other package's (one zip unpacked over the other: they share _internal) is that package."""
     try:
         with open(os.path.join(packed_dir(), "product.txt"), encoding="ascii") as f:
             pid = f.read().strip()
     except (OSError, TypeError, ValueError, AttributeError):
-        return "n2o"
-    pid = pid if pid in PRODUCTS else "n2o"
+        return "ein"
+    pid = pid if pid in PRODUCTS else "ein"
     stem = os.path.splitext(os.path.basename(sys.executable))[0].lower()
     named = [k for k, n in PROGRAM_NAMES.items() if n.lower() == stem]
     return named[0] if named else pid
@@ -90,13 +90,13 @@ def usage():
     """The help text, for this package: a one-game package names only its game."""
     if not PRODUCT_GAMES:
         return __doc__
-    return (__doc__.replace("the N2O: Nitrous Oxide recompilation", "the %s recompilation" % APP_NAME)
-            .replace("prepare --n2o=FILE.cue", "prepare " + " ".join("--%s=FILE.cue" % g for g in PRODUCT_GAMES))
-            .replace("(n2o)", "(%s)" % ", ".join(PRODUCT_GAMES)))
+    return (__doc__.replace("the Einhander recompilation", "the %s recompilation" % APP_NAME)
+            .replace("prepare --ein=FILE.cue", "prepare " + " ".join("--%s=FILE.cue" % g for g in PRODUCT_GAMES))
+            .replace("(ein)", "(%s)" % ", ".join(PRODUCT_GAMES)))
 
 
 def default_game():
-    return PRODUCT_GAMES[0] if PRODUCT_GAMES else "n2o"
+    return PRODUCT_GAMES[0] if PRODUCT_GAMES else "ein"
 
 # Build tools: llvm-mingw (clang + a MinGW-w64 UCRT sysroot), pinned and checked.
 LLVM_NAME = "llvm-mingw-20261104-ucrt-x86_64"
@@ -238,9 +238,10 @@ class Paths:
         self.zigdir = os.path.join(self.tools, "zig")
         self.sdl_inc = os.path.join(self.tools, "sdl2-include")
         self.sdl_win = os.path.join(self.tools, "sdl2-win")   # Windows: SDL2.dll and its README, copied beside the game
-        self.discdir = os.path.join(self.root, "N2O disc")   # where people put their disc image
+        self.discdir = os.path.join(self.root, "Einhander disc")   # where people put their disc image
         self.cfg = os.path.join(self.root, "launcher.json")
         CHD_CACHE[0] = os.path.join(self.work, "chd")   # where a .chd disc image is written out for the game
+        self.enhanced = False   # --enhanced: the version with ENHANCED's settings; its own settings file, the same saves
         self.data = None    # --data DIR: the game keeps its settings, memory cards and logs in DIR/<game> instead
         self.use(gid)
 
@@ -253,7 +254,7 @@ class Paths:
         self.disc = os.path.join(self.work, gid, "disc")
         self.exe = os.path.join(self.game, EXE_FILE)
         self.home = os.path.join(self.data, gid) if self.data else self.game   # where the game runs and writes
-        self.ini = os.path.join(self.home, "einrecomp.ini")
+        self.ini = os.path.join(self.home, ENHANCED_INI if self.enhanced else "einrecomp.ini")
 
     @property
     def cc(self):
@@ -306,7 +307,7 @@ class Config:
             self.d = {}
         for k in PER_GAME:              # settings from before there was more than one game belong to the first
             if k in self.d:
-                self.d.setdefault("games", {}).setdefault("n2o", {}).setdefault(k, self.d.pop(k))
+                self.d.setdefault("games", {}).setdefault("ein", {}).setdefault(k, self.d.pop(k))
         g = self.d.get("game")          # a game this package does not offer (a folder shared with the other one): its first
         self.game = g if g and (not PRODUCT_GAMES or g in PRODUCT_GAMES) else default_game()
 
@@ -750,7 +751,7 @@ def install_toolchain(P, log):
 
 
 # Games the launcher knows by name before the project is downloaded; the project's games/*.json have the details.
-BUILTIN_GAMES = [("n2o", "N2O: Nitrous Oxide", "SLUS_006.37")]
+BUILTIN_GAMES = [("ein", "Einhander", "SCUS_942.43")]
 BUILTIN_IDS = [i for i, _n, _e in BUILTIN_GAMES]
 
 
@@ -1553,7 +1554,7 @@ def regen_key(P, disc_path):
     parts = [disc_fingerprint(disc_path), "regen2", P.gid]
     for rel in (os.path.join("tools", "recomp.py"), os.path.join("tools", "regen.py"), os.path.join("games", P.gid + ".json")):
         parts.append(file_bytes(os.path.join(pr, rel)))
-    for n in ["main"] + sorted(g.get("programs", {})):   # N2O: the boot loader and the two programs it starts
+    for n in ["main"] + sorted(g.get("programs", {})):   # the boot loader and the program it starts
         p = os.path.join(pr, g["extras"], "extra_%s.txt" % n)
         parts.append(file_bytes(p) if os.path.isfile(p) else b"")
     return key_of(*parts)
@@ -1923,7 +1924,7 @@ SETTINGS = [
      "time, after_first = play them at the first start only, never = always play them"),
     ("native_movies", "Gameplay", "Play movies with PC code", "bool", B01, "1",
      "1 = the movies are played by PC code; 0 = by the game's own player on the emulated CD drive and video chip"),
-    ("hd_movies", "Video", "Sharper movies", "bool", B01, "1",
+    ("hd_movies", "Video", "Sharper movies", "bool", B01, "0",
      "1 = the block edges are taken out of the movies and they are enlarged with FSR; 0 = as the console showed them"),
     ("cpu_assist", "Gameplay", "Hold 30 fps in busy scenes", "bool", B01, "1",
      "1 = hold 30 fps in busy scenes, 0 = console CPU timing with its slowdowns"),
@@ -1935,7 +1936,7 @@ SETTINGS = [
      "Controllers. dualshock = 0 makes the game see a plain digital pad (no sticks, no rumble)."),
     ("rumble", "Gameplay", "Rumble", "bool", B01, "1", None),
     ("stick_deadzone", "Gameplay", "Stick deadzone (percent)", "combo", ["0", "5", "10", "15", "20", "25", "30"], "0",
-     "Stick travel from the centre, in percent (0 to 50), that counts as centred: raise it if the bike drifts "
+     "Stick travel from the centre, in percent (0 to 50), that counts as centred: raise it if the ship drifts "
      "(0 = the stick exactly as the pad gives it)"),
     ("tap_hold", "Gameplay", "Keep quick key taps", "bool", B01, "1",
      "1 = a quick key tap always reaches the game (each press lasts 4 frames at least), 0 = keys exactly as held"),
@@ -1970,15 +1971,28 @@ SETTING_TABS = ["Gameplay", "Video", "Input", "Audio", "Debug", "All settings"]
 CONFIG_VERSION = 4   # layout version of einrecomp.ini, as CONFIG_VERSION in runtime/host_common.c; the game migrates old files
 
 
-def default_ini_text():
+ENHANCED_INI = "einrecomp-enhanced.ini"
+ENHANCED = {"widescreen": "16:9", "scale": "4", "hd_movies": "1", "window_size": "1280x720"}   # as enhanced_defaults in runtime/host_common.c
+
+
+def defaults_for(path):
+    """name -> default for a settings file: the enhanced version's file has defaults of its own."""
+    vals = {s[0]: s[5] for s in SETTINGS}
+    if os.path.basename(path) == ENHANCED_INI:
+        vals.update(ENHANCED)
+    return vals
+
+
+def default_ini_text(path):
+    dflts = defaults_for(path)
     out = ["# einrecomp settings. Delete this file to get the defaults back.",
-           "# The defaults give the original console picture.", "",
+           "# The defaults of einrecomp.ini give the original console picture.", "",
            "# Layout version of this file: the game updates it, leave it as it is",
            "config_version = %d" % CONFIG_VERSION, ""]
-    for key, _tab, _lab, _kind, _ch, dflt, comment in SETTINGS:
+    for key, _tab, _lab, _kind, _ch, _dflt, comment in SETTINGS:
         if comment:
             out.append("# " + comment)
-        out.append("%s = %s" % (key, dflt))
+        out.append("%s = %s" % (key, dflts[key]))
     return "\n".join(out) + "\n"
 
 
@@ -1989,7 +2003,7 @@ def read_ini(path, strict=False):
     """Settings in the file (name -> value); the defaults for anything missing. A file that is not there gives the
     defaults, as the game sees it; one that cannot be read does too, unless strict: then OSError is raised.
     config_version is left out: it belongs to the game, so it is never shown or written back (write_ini keeps its line)."""
-    vals = {s[0]: s[5] for s in SETTINGS}
+    vals = defaults_for(path)
     try:
         with open(path, encoding="utf-8", errors="replace") as f:
             for line in f:
@@ -2043,7 +2057,7 @@ def write_ini(path, values):
         with open(path, encoding="utf-8", errors="replace") as f:
             lines = f.read().splitlines()
     except OSError:
-        lines = default_ini_text().splitlines()
+        lines = default_ini_text(path).splitlines()
     todo = dict(values)
     out = []
     for line in lines:
@@ -2085,7 +2099,7 @@ def _log_lock(f):
                 raise
 
 
-SAVE_FILES = ("memcard1.mcd", "memcard2.mcd", "einrecomp.ini")
+SAVE_FILES = ("memcard1.mcd", "memcard2.mcd", "einrecomp.ini", ENHANCED_INI)
 
 
 def bring_saves(P, log):
@@ -2114,7 +2128,7 @@ def play(P, C, disc_path, log, extra=(), wait=False):
     if not sdl_dll_check(P, log):   # before the game can load an SDL2.dll that is not the pinned build
         raise Fail("%s is not the expected SDL2 build and could not be removed: delete it (or close the program "
                    "using it), then play again" % os.path.join(P.game, "SDL2.dll"))
-    args = [P.exe, os.path.abspath(game_image(disc_path))] + [f for f, _ in DEBUG_FLAGS if f in C.get("debug_flags", [])] + list(extra)
+    args = [P.exe, os.path.abspath(game_image(disc_path))] + [f for f, _ in DEBUG_FLAGS if f in C.get("debug_flags", [])] + (["--enhanced"] if P.enhanced else []) + list(extra)
     flags = NEW_CONSOLE if C.get("debug_console", False) else NO_WINDOW
     if P.home != P.game:
         bring_saves(P, log)
@@ -2423,8 +2437,8 @@ def desktop_entry_text(P, disc_path, name):
         quoted = '"' + "".join("\\" + c if c in '"`$\\' else c for c in t) + '"'
         return quoted.replace("\\", "\\\\").replace("%", "%%")   # the file's own string escaping comes first, so every backslash doubles; % starts a field code in Exec
     return ("[Desktop Entry]\nType=Application\nName=%s (recomp)\nComment=Static recompilation of the PlayStation game\n"
-            "Exec=%s %s\nPath=%s\nTerminal=false\nCategories=Game;\nStartupNotify=false\n"
-            % (name, q(P.exe), q(os.path.abspath(disc_path)), P.game))   # Path= takes no field codes: no % escaping there
+            "Exec=%s %s%s\nPath=%s\nTerminal=false\nCategories=Game;\nStartupNotify=false\n"
+            % (name, q(P.exe), q(os.path.abspath(disc_path)), " --enhanced" if P.enhanced else "", P.game))   # Path= takes no field codes: no % escaping there
 
 
 def make_shortcut(P, C, log):
@@ -2438,10 +2452,10 @@ def make_shortcut(P, C, log):
     if not disc:
         raise Fail("choose your disc image first (Build tab)")
     resolve_bin(disc)
-    name = dict((i, n) for i, n, _e in game_list(P)).get(P.gid, P.gid)
+    name = dict((i, n) for i, n, _e in game_list(P)).get(P.gid, P.gid) + (" Enhanced" if P.enhanced else "")
     d = os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.join(os.path.expanduser("~"), ".local", "share"), "applications")
     os.makedirs(d, exist_ok=True)
-    path = os.path.join(d, "einrecomp-%s.desktop" % P.gid)
+    path = os.path.join(d, "einrecomp-%s%s.desktop" % (P.gid, "-enhanced" if P.enhanced else ""))
     with open(path, "w", encoding="utf-8") as f:
         f.write(desktop_entry_text(P, game_image(disc), name))
     os.chmod(path, 0o755)
@@ -2485,7 +2499,7 @@ def iso_root_files(bin_path):
 
 def identify_disc(P, C, path):
     """The game executable's name on this disc (e.g. SLUS_010.26), or "" if it has none. Cached per image."""
-    fp = disc_fingerprint(path) + "|2"   # 2: a known game's file first (N2O's disc has SLES_008.09 and SLUS_006.37)
+    fp = disc_fingerprint(path) + "|2"   # 2: a known game's file first
     with C.lock:
         cached = C.d.get("ident", {}).get(fp)
     if cached is None:
@@ -2510,7 +2524,7 @@ def game_for_exe(P, exe):
 
 
 def find_discs(P, C):
-    """{game id: image path} for the images in the "N2O disc" folder (or one folder inside it)."""
+    """{game id: image path} for the images in the "Einhander disc" folder (or one folder inside it)."""
     found = {}
     try:
         os.makedirs(P.discdir, exist_ok=True)
@@ -2565,7 +2579,7 @@ def migrate_layout(P):
     """Move what an older launcher left directly under work/ and game/ into the first game's folders.
     Memory cards go first and the move stops at the first failure, so saves are never stranded behind a new blank card.
     Returns a message if something could not be moved, else None."""
-    first = Paths(P.root, "n2o")
+    first = Paths(P.root, "ein")
     moves = [(os.path.join(P.root, "game", n), os.path.join(first.game, n)) for n in ("memcard1.mcd", "memcard2.mcd", "einrecomp.ini")]
     moves += [(os.path.join(P.root, "game", EXE_FILE), first.exe),
               (os.path.join(P.work, "gen"), first.gen), (os.path.join(P.work, "obj"), first.obj)]
@@ -2647,10 +2661,10 @@ def open_session(root, disc=None, game=None):
     return P, C, note
 
 
-PREPARE_GAMES = ("n2o",)
+PREPARE_GAMES = ("ein",)
 # The input id each game's disc has in its recomplauncher.json (the "wrong-input <id>" line names it). RecompLauncher
 # keeps a player's pick under that id: a shipped one never changes.
-PREPARE_INPUTS = {"n2o": "game"}
+PREPARE_INPUTS = {"ein": "game"}
 PREPARED = "prepared"   # left in game/<id>/ by a finished setup step: recomplauncher.json's prepare.done
 
 
@@ -2692,7 +2706,7 @@ def disc_problem(P, C, gid, disc):
 
 
 def prepare(root, argv):
-    """The setup step for RecompLauncher (recomplauncher.json): no window, nothing asked. --n2o=FILE is the disc
+    """The setup step for RecompLauncher (recomplauncher.json): no window, nothing asked. --ein=FILE is the disc
     image (.cue) to build the game from; --accept-downloads allows downloading the
     build tools and the project's source, which the player agreed to on the setup screen. Prints lines
     "progress <0 to 1> <text>". Returns 0 when every game given is built (or already was), 2 after a line
@@ -2777,7 +2791,7 @@ def cli(argv):
         except (Fail, OSError) as e:
             print("error: %s" % e, flush=True)
             return 1
-    root, disc, game, data, cmd = None, None, None, None, []
+    root, disc, game, data, enhanced, cmd = None, None, None, None, False, []
     it = iter(argv)
     for a in it:
         if a == "--root":
@@ -2788,6 +2802,8 @@ def cli(argv):
             game = next(it, None)
         elif a == "--data":
             data = next(it, None)
+        elif a == "--enhanced":
+            enhanced = True
         else:
             cmd.append(a)
     if cmd[:1] == ["run"]:   # a build that is gone is never "set up", whatever else fails below
@@ -2801,6 +2817,8 @@ def cli(argv):
     except Fail as e:
         print("error: %s" % e)
         return RUN_NOT_STARTED if cmd[:1] == ["run"] else 1   # run: the game did not start (a disc that has moved)
+    P.enhanced = enhanced
+    P.use(P.gid)
     if data:                           # the game's settings, memory cards and logs in DATA/<game> (RecompLauncher's {data})
         P.data = os.path.abspath(data)
         P.use(P.gid)
@@ -2890,6 +2908,7 @@ def gui(root_dir, pinned=False, notice=None):
     C = Config(P.cfg)
     first_run = "game" not in C.d       # no game has ever been chosen
     migrate_note = migrate_layout(P)
+    P.enhanced = bool(C.get("enhanced", False))
     P.use(C.game)
     win = tk.Tk()
     win.title(APP_NAME)
@@ -3015,6 +3034,17 @@ def gui(root_dir, pinned=False, notice=None):
     rows_end.pack(anchor="w", pady=(0, 10))
     play_btn = lock(ttk.Button(p, text="Play"))
     play_btn.pack(anchor="w", ipadx=24, ipady=6)
+    enh_var = tk.BooleanVar(value=P.enhanced)
+
+    def set_enhanced():
+        flush_settings()                # a waiting save belongs to the version shown until now
+        C.set("enhanced", bool(enh_var.get()))
+        P.enhanced = bool(enh_var.get())
+        P.use(P.gid)
+        refresh()
+
+    ttk.Checkbutton(p, text="Enhanced version: 16:9, 4x sharp picture, clean movies (its own settings, the same saves)",
+                    variable=enh_var, command=set_enhanced).pack(anchor="w", pady=(8, 0))
     close_var = tk.BooleanVar(value=C.get("close_on_play", False))
 
     def set_close():
@@ -3033,7 +3063,7 @@ def gui(root_dir, pinned=False, notice=None):
     disc_title = ttk.Label(b, text="")
     disc_title.pack(anchor="w")
     ttk.Label(b, style="Muted.TLabel", wraplength=660,
-              text="Put the .cue and .bin in the \"N2O disc\" folder next to the launcher and it is found "
+              text="Put the .cue and .bin in the \"Einhander disc\" folder next to the launcher and it is found "
                    "automatically, or browse to them anywhere.").pack(anchor="w")
     disc_var = tk.StringVar(value=C.get("disc", ""))
     row = ttk.Frame(b)
@@ -3367,8 +3397,8 @@ def gui(root_dir, pinned=False, notice=None):
     def reset_settings():
         if not messagebox.askyesno("Settings", "Put every setting back to its default?"):
             return
-        for k, sc in SCHEMA.items():
-            svars.setdefault(k, tk.StringVar()).set(sc[5])
+        for k in SCHEMA:
+            svars.setdefault(k, tk.StringVar()).set(defaults_for(P.ini)[k])
         watch_settings()
         sync_typed()
         settings_changed()
@@ -3423,9 +3453,9 @@ def gui(root_dir, pinned=False, notice=None):
             disc_var.set(C.get("disc", ""))
             log("found your disc image: %s" % C.get("disc"))
         sync_game_box()
-        if shown_gid[0] != P.gid:      # a different game: its settings file, its disc image
+        if shown_gid[0] != P.ini:      # a different game or version: its settings file, its disc image
             flush_settings()           # a waiting save belongs to the game shown until now
-            shown_gid[0] = P.gid
+            shown_gid[0] = P.ini
             disc_var.set(C.get("disc", ""))
             reload_settings()
             edits_lbl.configure(text="(edits %s)" % P.ini)
